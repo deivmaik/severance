@@ -115,6 +115,10 @@ on a Mac.
 
 The Claude app's files are not a public interface, so an update of the app can break this. It was built in December 2026.
 
+## License
+
+[MIT](LICENSE). Use it, change it and share it, as long as the license text stays with it.
+
 ---
 
 Inspired by the look of the TV show Severance. A fan project, not affiliated with its makers, with Apple or with Anthropic.

@@ -2,6 +2,7 @@
   "name": "sims",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "description": "A walkable 3D office where every person at a desk is one of your Claude agents.",
   "scripts": {
