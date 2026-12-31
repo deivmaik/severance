@@ -1,0 +1,69 @@
+/* Colors, type and the few shapes that the HUD and the panel share. screens.js repeats the colors. */
+:root {
+  --paper: #f5f7f4;
+  --paper-2: #e8ede9;
+  --paper-3: #d6dfd9;
+  --line: #c3cdc6;
+  --line-strong: #7c8b83; /* 3:1 on paper, for the edge of a control */
+  --ink: #15201b;
+  --ink-2: #47574f;
+  --green: #1c4a37;
+  --green-soft: #dbe7df;
+  --amber: #f0ae1f;
+  --amber-soft: #fcf0d0;
+  --red: #9c372e;
+  --red-soft: #f4e0dd;
+  --black: #0a0c0b;
+
+  --ui: -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
+  --label: "Avenir Next Condensed", "Helvetica Neue", sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, monospace;
+}
+
+.hud, .mb {
+  font: 400 0.875rem/1.5 var(--ui);
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+}
+.hud *, .mb * { box-sizing: border-box; }
+.hud [hidden], .mb [hidden], .hud[hidden] { display: none !important; }
+.hud :is(h1, h2, p, ul, ol, dl, dd, pre, fieldset), .mb :is(h1, h2, p, ul, ol, dl, dd, pre, fieldset) { margin: 0; padding: 0; border: 0; min-width: 0; }
+.hud :is(ul, ol) { list-style: none; }
+.hud button, .mb button { font: inherit; color: inherit; background: none; border: 0; padding: 0; text-align: left; cursor: pointer; }
+.hud :focus-visible, .mb :focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+kbd {
+  font: 600 0.75rem/1 var(--mono);
+  padding: 3px 5px;
+  border: 1px solid currentcolor;
+  border-radius: 3px;
+}
+
+/* Status marks: a disk, an exclamation, a tick, a ring and a cross. Color is never the only sign. */
+.mark {
+  display: inline-block;
+  box-sizing: border-box;
+  flex: none;
+  width: 12px;
+  height: 12px;
+  background: var(--green);
+}
+.mark[data-status="working"], .mark[data-status="idle"] { width: 10px; height: 10px; margin: 1px; border-radius: 50%; }
+.mark[data-status="idle"] { background: none; border: 1.5px solid var(--ink-2); }
+.mark:is([data-status="needs_you"], [data-status="done"], [data-status="failed"]) {
+  -webkit-mask: var(--shape) center / contain no-repeat;
+  mask: var(--shape) center / contain no-repeat;
+}
+.mark[data-status="needs_you"] {
+  background: var(--ink);
+  --shape: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath fill-rule='evenodd' d='M6 0a6 6 0 1 0 0 12A6 6 0 0 0 6 0Zm-.9 2.6h1.8v4.2H5.100zM5.100 7.900h1.800v1.700H5.100z'/%3E%3C/svg%3E");
+}
+.mark[data-status="done"] {
+  --shape: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath fill='none' stroke='%23000' stroke-width='1.800' d='m1.500 6.400 3 3 6-7'/%3E%3C/svg%3E");
+}
+.mark[data-status="failed"] {
+  background: var(--red);
+  --shape: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath fill='none' stroke='%23000' stroke-width='2' d='m2 2 8 8m0-8-8 8'/%3E%3C/svg%3E");
+}

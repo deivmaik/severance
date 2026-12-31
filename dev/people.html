@@ -1,0 +1,94 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>People</title>
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#dfe6e3}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"/vendor/three/build/three.module.js","three/addons/":"/vendor/three/examples/jsm/"}}</script>
+<canvas id="c"></canvas>
+<script type="module">
+// Looks at people on their own. ?view=line|body|face|shoes|desk &seeds=a,b &role= &pose= &yaw= &speed= &t= &dist= &front &live
+import * as THREE from 'three';
+import { setupLight } from '/js/light.js';
+import { createPeople } from '/js/people.js';
+
+const q = new URLSearchParams(location.search);
+const num = (k, d) => (q.has(k) ? Number(q.get(k)) : d);
+const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true });
+renderer.setSize(innerWidth, innerHeight);
+const scene = new THREE.Scene();
+setupLight({ renderer, scene });
+const camera = new THREE.PerspectiveCamera(num('fov', 40), innerWidth / innerHeight, 0.05, 90);
+const plain = (color, rough = 0.95) => new THREE.MeshStandardMaterial({ color, roughness: rough });
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(40, 40).rotateX(-Math.PI / 2), plain('#4d7f5f'));
+const wall = new THREE.Mesh(new THREE.PlaneGeometry(40, 6), plain('#dfe5e2'));
+wall.position.set(0, 3, -6);
+scene.add(floor, wall);
+
+const people = createPeople({ scene });
+const view = q.get('view') || 'line';
+const seeds = (q.get('seeds') || 'a1,b2,c3,d4,e5,f6,g7,h8').split(',');
+const role = q.get('role') || 'lead';
+const pose = q.get('pose') || 'stand';
+const yaw = (num('yaw', 0) * Math.PI) / 180;
+const speed = num('speed', 1.4);
+const cast = [];
+const add = (id, seed, x, z, ry, r = role) => {
+  const p = people.add(id, { seed, role: r });
+  p.root.position.set(x, 0, z);
+  p.root.rotation.y = ry;
+  cast.push(p);
+  return p;
+};
+const look = (from, at) => { camera.position.set(...from); camera.lookAt(...at); };
+
+function mockDesk(x, z) {
+  const box = (w, h, d, px, py, pz, c, r) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), plain(c, r)); b.position.set(x + px, py, z + pz); scene.add(b); return b; };
+  box(1.3, 0.035, 0.78, 0, 0.7175, 0.32 + 0.39, '#e8ebe6', 0.6);
+  box(0.03, 0.7, 0.7, 0.62, 0.35, 0.71, '#cfd6d2');
+  box(0.03, 0.7, 0.7, -0.62, 0.35, 0.71, '#cfd6d2');
+  box(0.356, 0.0126, 0.24, 0, 0.7413, 0.47, '#3a3d42', 0.4); // laptop base, hinge at 0.59
+  box(0.28, 0.001, 0.112, 0, 0.7478, 0.516, '#1c1d20', 0.6);
+  const lid = box(0.356, 0.235, 0.005, 0, 0.858, 0.624, '#3a3d42', 0.4); lid.rotation.x = 0.35;
+  box(0.46, 0.06, 0.44, 0, 0.43, -0.02, '#6a746f'); // seat, top at 0.46
+  box(0.42, 0.42, 0.05, 0, 0.75, -0.27, '#6a746f');
+  box(0.06, 0.4, 0.06, 0, 0.2, -0.02, '#8b9490', 0.4);
+}
+
+if (view === 'line') {
+  seeds.forEach((s, i) => add(s, s, (i - (seeds.length - 1) / 2) * num('gap', 0.78), 0, yaw).setPose(pose));
+  look([0, 1.25, num('dist', 5.4)], [0, 0.9, 0]);
+} else if (view === 'body') {
+  // One person from the front, three quarters, the side and the back.
+  [0, 45, 90, 180].forEach((deg, i) => add(`p${i}`, seeds[0], (i - 1.5) * 0.95, 0, (deg * Math.PI) / 180).setPose(pose));
+  look([0, 1.3, num('dist', 4.1)], [0, 0.92, 0]);
+} else if (view === 'face') {
+  const list = seeds;
+  list.forEach((s, i) => add(s, s, (i - (list.length - 1) / 2) * num('gap', 0.42), 0, yaw).setPose(pose));
+  const h = new THREE.Vector3();
+  people.update(0.016, 0, camera);
+  cast[0].headPosition(h);
+  look([num('cx', 0), h.y + num('up', 0.02), num('dist', 0.75)], [num('cx', 0), h.y + num('at', 0), 0]);
+} else if (view === 'shoes') {
+  seeds.forEach((s, i) => add(s, s, (i - (seeds.length - 1) / 2) * 0.5, 0, yaw).setPose(pose));
+  look([0.5, 0.55, 1.25], [0, 0.12, 0.05]);
+} else if (view === 'desk') {
+  seeds.forEach((s, i) => { const x = (i - (seeds.length - 1) / 2) * 1.5; mockDesk(x, 0); add(s, s, x, 0, 0).setPose(pose); });
+  const cams = { side: [[-2.3, 1.15, 0.35], [0, 0.72, 0.2]], left: [[2.3, 1.15, 0.35], [0, 0.72, 0.2]], back: [[-0.75, 1.65, -1.35], [0.05, 0.85, 0.35]], front: [[0.6, 1.35, 2.4], [0, 0.8, 0.2]], hands: [[-0.55, 1.35, 0.1], [0, 0.78, 0.5]], top: [[0, 1.75, -0.35], [0, 0.72, 0.42]], seat: [[-1.5, 0.75, -0.55], [0, 0.5, 0.05]] };
+  look(...cams[q.get('cam') || 'side']);
+}
+
+let now = 0;
+const step = (dt) => {
+  now += dt;
+  for (const p of cast) p.setSpeed(pose === 'walk' ? speed : 0);
+  people.update(dt, now, camera);
+};
+if (q.has('front')) cast.forEach((p) => p.lookAt({ x: camera.position.x, y: camera.position.y, z: camera.position.z }));
+const until = num('t', 1.5);
+while (now < until) step(1 / 30);
+const live = q.has('live');
+const draw = () => { if (live) step(1 / 60); renderer.render(scene, camera); if (live) requestAnimationFrame(draw); };
+draw();
+window.T = { THREE, scene, camera, renderer, people, cast, step, draw, look };
+cast.forEach((p) => console.log(p.look.seed, p.look.top.kind, p.look.bottom.kind, p.look.hair.style, p.look.hat?.kind || '-', p.near.index.count / 3, p.far.index.count / 3));
+console.log('triangles', renderer.info.render.triangles, 'calls', renderer.info.render.calls);
+</script>

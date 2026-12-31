@@ -1,0 +1,70 @@
+<!doctype html>
+<meta charset="utf-8"><title>Arms</title>
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#dfe6e3}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"/vendor/three/build/three.module.js","three/addons/":"/vendor/three/examples/jsm/"}}</script>
+<canvas id="c"></canvas>
+<script type="module">
+// Shoulders and sleeves with the arms held still: one column for each arm position, one row for each person and view.
+// ?seeds=a,b (name:role for another role) &views=back,side,front,quarter,above &arms=0,45,90,run,130,165,f90,b40
+//   a number: degrees out to the side, f: swung forward, b: back, run: as in the run &far (the light mesh) &wide (whole person)
+//   &tall=2.3 (metres seen from top to bottom) &at=0.2,0.05 (looks at this spot, from the middle of the shoulders) &wire &one (only the right arm)
+import * as THREE from 'three';
+import { setupLight } from '/js/light.js';
+import { createPeople } from '/js/people.js';
+import { L, P, R } from '/js/people/rig.js';
+const q = new URLSearchParams(location.search);
+const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true, preserveDrawingBuffer: true });
+renderer.setSize(innerWidth, innerHeight);
+const scene = new THREE.Scene(); setupLight({ renderer, scene });
+scene.add(new THREE.Mesh(new THREE.PlaneGeometry(60, 60).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#4d7f5f', roughness: 0.95 })));
+const people = createPeople({ scene });
+const cast = (q.get('seeds') || 'player:player').split(',').map((s) => {
+  const [seed, role = 'lead'] = s.split(':');
+  const p = people.add(s, { seed, role });
+  p.root.rotation.y = Math.PI; p.setPose('stand'); p.setSpeed(0);
+  return p;
+});
+const arms = (q.get('arms') || '0,45,90,run,130,165,f90,b40').split(',');
+const views = (q.get('views') || 'back,front').split(',');
+const wide = q.has('wide');
+const [atX, atY] = (q.get('at') || '0,0').split(',').map(Number);
+const tall = Number(q.get('tall') || (wide ? 2.4 : 1.15));
+const VIEW = { back: [0, 0.35, 1], side: [1, 0.08, 0], other: [-1, 0.08, 0], front: [0, 0.05, -1], quarter: [0.75, 0.3, 0.75], face: [0.7, 0.15, -0.75], above: [0.2, 1.6, 1], under: [0.5, -0.35, -1], armpit: [0.9, -0.3, -0.5] };
+const w = innerWidth / arms.length; const h = innerHeight / (views.length * cast.length);
+const camera = new THREE.PerspectiveCamera(26, w / h, 0.05, 60);
+camera.position.set(0, 1.5, 3); camera.lookAt(0, 1.4, 0); camera.updateMatrixWorld();
+for (let k = 0; k < 60; k++) people.update(1 / 60, k / 60, camera);
+renderer.setScissorTest(true);
+if (q.has('wire')) cast[0].mesh.material.wireframe = true;
+const rad = (d) => (d * Math.PI) / 180;
+/** The arm in degrees from hanging, the shoulder blade helps the higher it goes. */
+function hold(p, name) {
+  const o = p.to.slice();
+  for (const S of q.has('one') ? [R] : [L, R]) {
+    const kind = name[0] === 'f' || name[0] === 'b' ? name[0] : 's';
+    const deg = name === 'run' ? 124 : Number(kind === 's' ? name : name.slice(1));
+    o[S.ik] = 0; o[S.hh] = 0; o[S.pt] = 0; o[S.el] = 0.15; o[S.wr] = 0; o[S.clFw] = 0;
+    o[S.clUp] = -0.03 + 0.4 * Math.min(1, Math.max(0, (deg - 40) / 90)) * (kind === 'b' ? 0 : 1);
+    o[S.ab] = rad(kind === 's' ? deg : 8) - (kind === 's' ? Math.max(0, o[S.clUp]) : 0);
+    o[S.sw] = kind === 's' ? 0.03 : rad(kind === 'f' ? deg : -deg);
+    o[S.tw] = name === 'run' ? 0.9 : 0.2;
+  }
+  p.rig.apply(o, p.gaze, p.swing, o, 1);
+  p.mesh.geometry = q.has('far') ? p.far : p.near;
+}
+cast.forEach((p, k) => {
+  cast.forEach((other) => { other.root.visible = other === p; });
+  arms.forEach((name, i) => {
+    hold(p, name);
+    views.forEach((view, r) => {
+      const row = k * views.length + r;
+      const d = VIEW[view]; const at = wide ? 1.05 : p.rig.m.shoulderY + 0.08; const far = tall / 2 / Math.tan(rad(13)) / Math.hypot(...d);
+      camera.position.set(atX + d[0] * far, at + atY + d[1] * far, d[2] * far); camera.lookAt(atX, at + atY, 0); camera.updateMatrixWorld();
+      renderer.setViewport(i * w, innerHeight - (row + 1) * h, w, h); renderer.setScissor(i * w, innerHeight - (row + 1) * h, w, h);
+      renderer.render(scene, camera);
+    });
+  });
+});
+cast.forEach((p) => console.log(p.look.seed, p.look.top.kind, p.near.index.count / 3, p.far.index.count / 3, p.skeleton.bones.length));
+window.T = { cast, people, scene, camera, renderer, THREE, hold }; document.title = 'ready';
+</script>

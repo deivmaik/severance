@@ -1,0 +1,45 @@
+# Yours, and only yours: settings, secrets, and what the office writes while it runs
+.env*
+!.env.example
+*.local
+*.local.*
+config.json
+settings.json*
+.state*
+state-dir
+hook-header
+.npmrc
+.netrc
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+id_rsa*
+id_ed25519*
+credentials*
+secrets*
+token*.txt
+
+# Claude Code on this computer
+.claude/
+.claude.json*
+.mcp.json
+CLAUDE.local.md
+*.jsonl
+
+# Installed or made again when needed
+node_modules/
+coverage/
+*.log
+*.log.*
+*.tgz
+.cache/
+tmp/
+
+# Computers and editors
+.DS_Store
+.idea/
+.vscode/
+*.swp
+Thumbs.db

@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The Severed Floor</title>
+<meta name="floor-token" content="dev">
+<link rel="stylesheet" href="/css/floor.css">
+<script type="importmap">{"imports":{"three":"/vendor/three/build/three.module.js","three/addons/":"/vendor/three/examples/jsm/"}}</script>
+<style>
+  /* A still stand-in for the 3D room, in its colors, so contrast is judged against the real thing. */
+  html, body { overflow: auto; }
+  body { background: linear-gradient(#eef2f0 0 14%, #dfe6e3 14% 46%, #4f7a5d 46%); }
+  #screens { display: grid; grid-template-columns: repeat(auto-fit, 384px); gap: 16px; padding: 16px; }
+  #screens canvas { width: 384px; }
+  #screens.small { grid-template-columns: repeat(auto-fit, 234px); }
+  #screens.small canvas { width: 234px; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<div id="screens" hidden></div>
+<script type="module">
+// Dev only. ?view=hud|panel|screens  &n=24  &open=<index>  &state=<name>  &offline=1  &fail=1  &stall=1  &noitems=1  &inject=1  &still=1
+import { connectDemo, demoApi } from '/js/demo.js';
+import { createHud } from '/js/hud.js';
+import { createPanel } from '/js/panel.js';
+import { createScreen } from '/js/screens.js';
+import { buildLayout, assignSeats } from '/js/layout.js';
+
+const q = new URLSearchParams(location.search);
+const view = q.get('view') ?? 'hud';
+const root = document.getElementById('root');
+const agents = new Map();
+const EVIL = '<img src=x onerror="window.pwned=1"> <script>window.pwned=1<\/script> **bold** `code` [x](javascript:window.pwned=1)';
+
+const api = {
+  ...demoApi,
+  ...(q.has('fail') && {
+    answer: async () => { await new Promise((r) => setTimeout(r, 200)); throw new Error('This question was already answered in Claude.'); },
+    message: async () => { await new Promise((r) => setTimeout(r, 200)); throw new Error('The agent is not reachable right now.'); },
+    open: async () => { throw new Error('The Claude app is not running.'); },
+  }),
+  ...(q.has('stall') && { answer: async () => ({}), message: async () => ({ delivery: 'live' }) }),
+  ...(q.has('noitems') && { items: async () => { throw new Error('The office server is not running.'); } }),
+  ...(q.has('inject') && { items: async () => ({ more: false, items: ['you', 'agent', 'tool', 'note'].map((kind, i) => ({ id: `x${i}`, at: Date.now(), kind, text: EVIL, tool: EVIL, detail: EVIL })) }) }),
+};
+const hud = createHud({ root });
+const panel = createPanel({ root, api });
+Object.assign(window, { hud, panel, agents, log: [] });
+for (const name of ['go', 'open']) hud.on(name, (id) => window.log.push(`hud ${name} ${id}`));
+hud.on('open', (id) => panel.open(agents.get(id), { siblings: [...agents.values()] }));
+for (const name of ['close', 'go']) panel.on(name, (id) => window.log.push(`panel ${name} ${id ?? ''}`));
+window.addEventListener('keydown', (e) => window.log.push(`world down ${e.key}`));
+window.addEventListener('keyup', (e) => window.log.push(`world up ${e.key}`));
+
+let layout;
+const floor = () => {
+  const list = [...agents.values()];
+  if (q.has('inject')) for (const a of list) Object.assign(a, { title: EVIL, statusText: EVIL, department: EVIL, branch: EVIL });
+  const departments = [...new Map(list.map((a) => [a.departmentId, { id: a.departmentId, name: a.department }])).values()].sort((a, b) => a.id.localeCompare(b.id));
+  const next = buildLayout(departments);
+  if (next.key !== layout?.key) layout = next;
+  hud.setSeats(assignSeats(layout, list).seats);
+  hud.setAgents(list);
+  hud.setPlayer({ x: 0.2, z: -9, ry: Math.PI * 0.8 }, layout);
+};
+
+const demo = connectDemo({
+  online(v) { for (const part of [hud, panel]) part.setOnline(q.has('offline') ? false : v); },
+  snapshot({ agents: list, account }) {
+    for (const a of list) agents.set(a.id, a);
+    hud.setAccount(account);
+    hud.setRoom(list.length ? 'Interface kit' : 'Corridor');
+    hud.setHint(q.get('hint') ?? 'E  Look at the screen');
+    floor();
+    if (view === 'panel') openPanel(list);
+    if (view === 'screens') showScreens(list);
+    if (q.has('still')) demo.close();
+  },
+  agent(agent) { agents.set(agent.id, agent); floor(); panel.update(agent); },
+  remove(id) { agents.delete(id); floor(); panel.remove(id); },
+});
+
+function openPanel(list) {
+  const state = q.get('state');
+  const a = state ? list.find((o) => o.pending?.kind === state && (o.pending.answerable || q.has('readonly'))) ?? list.find((o) => o.status === state) : list[Number(q.get('open') ?? 0)];
+  if (q.has('readonly')) a.pending = { ...a.pending, answerable: false };
+  if (q.has('reply')) a.canReply = q.get('reply');
+  if (q.has('long')) {
+    a.title = 'Find out why the overnight import of the partner catalog stops after the third file when two people start it at the same time, and make it safe to run twice';
+    if (a.pending?.kind === 'permission') {
+      a.pending.summary = 'Rewrite the import table in the staging database and then compare every row with the copy from last night';
+      a.pending.detail = Array.from({ length: 60 }, (_, i) => `node scripts/import.mjs --file catalog-${i}.json --target staging --compare s3://backup.example.com/last-night/catalog/part-${i}/a-very-long-folder-name-without-any-spaces-in-it-at-all/${'x'.repeat(60)}`).join('\n');
+    }
+  }
+  hud.setVisible(false);
+  panel.open(a, { siblings: [...agents.values()] });
+}
+
+function showScreens(list) {
+  document.getElementById('root').hidden = true;
+  hud.setVisible(false);
+  const host = document.getElementById('screens');
+  host.hidden = false;
+  host.classList.toggle('small', q.has('small'));
+  const t = performance.now();
+  for (const a of list) { const s = createScreen(); s.draw(a); if (s.draw(structuredClone(a))) console.error('painted twice'); host.append(s.texture.image); }
+  console.log(`${list.length} screens in ${(performance.now() - t).toFixed(1)} ms`);
+}
+</script>
+</body>
+</html>

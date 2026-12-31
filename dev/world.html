@@ -1,0 +1,106 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>World preview</title>
+<style>html, body { margin: 0; height: 100%; background: #000; overflow: hidden } canvas { display: block }</style>
+<script type="importmap">{"imports":{"three":"/vendor/three/build/three.module.js","three/addons/":"/vendor/three/examples/jsm/"}}</script>
+<script type="module">
+// ?rooms=4&view=door&ratio=1   Views are listed below. window.show(name) switches, window.bench() measures.
+import * as THREE from 'three';
+import { buildLayout } from '/js/layout.js';
+import { setupLight } from '/js/light.js';
+import { createWorld } from '/js/world.js';
+import { createPost } from '/js/post.js';
+
+const q = new URLSearchParams(location.search);
+const names = ['Storefront', 'Mobile app', 'Search', 'Data platform', 'Interface kit', 'Release desk', 'Print shop', 'Help center'];
+const count = Number(q.get('rooms') || 4);
+const renderer = new THREE.WebGLRenderer({ antialias: false });
+document.body.append(renderer.domElement);
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(58, 1, 0.05, 90);
+setupLight({ renderer, scene });
+const world = createWorld({ renderer, scene });
+const post = createPost({ renderer, scene, camera });
+const ratio = Number(q.get('ratio') || 1);
+post.setSize(innerWidth, innerHeight, ratio);
+camera.aspect = innerWidth / innerHeight;
+camera.updateProjectionMatrix();
+
+const layout = buildLayout(names.slice(0, count).map((n) => ({ id: n.toLowerCase().replace(/ /g, '-'), name: n })));
+const t0 = performance.now();
+world.setLayout(layout);
+console.log('setLayout', Math.round(performance.now() - t0), 'ms');
+const t1 = performance.now();
+world.setLayout(layout);
+console.log('setLayout again', Math.round(performance.now() - t1), 'ms');
+
+const states = ['working', 'working', 'done', 'needs_you', 'working', 'failed', 'off'];
+layout.rooms.forEach((room, r) => {
+  world.setRoomBoard(room.id, { title: room.name, lines: ['1 needs you', '5 working', '2 waiting for work'] });
+  room.seats.forEach((s, i) => {
+    if ((i * 7 + r) % 5 > 2) return;
+    world.setLaptopOpen(s.id, 1);
+    world.screen(s.id);
+    world.setSeatLight(s.id, states[(i * 3 + r) % states.length]);
+  });
+});
+
+const A = layout.rooms[0];
+const seat = (n, room = A) => room.seats[n];
+const look = (x, y, z, tx, ty, tz, fov = 58) => { camera.position.set(x, y, z); camera.fov = fov; camera.updateProjectionMatrix(); camera.lookAt(tx, ty, tz); };
+const near = A.door.x; // the corridor-side wall of room A, which lies towards -x
+const views = {
+  corridor: () => look(0, 1.62, 9.6, 0, 1.45, -20),
+  corridorMid: () => look(0.35, 1.62, -1.5, -0.2, 1.4, -20),
+  elevator: () => { world.setElevatorOpen(0.55); look(0.3, 1.6, 5.2, 0, 1.2, 11); },
+  elevatorIn: () => { world.setElevatorOpen(1); look(0.5, 1.62, 11.7, -0.15, 1.35, 6); },
+  door: () => look(-0.2, 1.62, A.cz, -12, 1.25, A.cz),
+  doorSide: () => look(near - 0.7, 1.62, A.cz + 0.3, near - 10, 1.0, A.cz - 6),
+  stand: () => look(near - 7, 1.62, A.cz, near - 14, 1.2, A.cz + 4),
+  back: () => look(near - 15.6, 1.62, A.cz - 6.6, near - 2, 1.0, A.cz + 2.5),
+  seated: () => { const s = seat(0); look(s.x, 1.2, s.z, s.laptop.x, 0.95, s.laptop.z); },
+  close: () => { const s = seat(0); const c = world.screen(s.id).center; look(s.laptop.x - 0.36, 1.06, s.laptop.z + 0.2, c.x - 0.05, 0.8, c.z); },
+  keys: () => { const s = seat(3); const dir = Math.sign(s.x - s.laptop.x); look(s.laptop.x + dir * 0.42, 1.02, s.laptop.z - 0.12, s.laptop.x + dir * 0.08, 0.75, s.laptop.z); },
+  third: () => look(near - 2.2, 1.9, A.cz + 1.2, near - 5.2, 1.25, A.cz + 0.2),
+  boss: () => { const s = seat(16); look(s.x + 1.5, 1.45, s.z + 1.6, s.desk.x, 0.8, s.desk.z); },
+  chair: () => { const s = seat(1); look(s.x - 1.15, 1.0, s.z + 0.75, s.x, 0.45, s.z); },
+  pod: () => { const p = A.pods[0]; look(p.x + 2.6, 1.55, p.z + 2.7, p.x, 0.75, p.z); },
+  sign: () => look(0.7, 1.6, A.cz + 2.4, -1.3, 1.7, A.cz + 0.6),
+  carpet: () => look(near - 1.6, 0.6, A.cz, near - 2.6, 0, A.cz),
+  painting: () => look(0.6, 1.55, 4.6, -1.3, 1.45, 3.1),
+};
+let time = 0.8;
+const frame = () => { world.update(0.016, time, camera); post.render(); };
+window.show = (name) => { views[name](); frame(); };
+window.stats = (name) => {
+  views[name]();
+  renderer.info.autoReset = false;
+  renderer.info.reset();
+  frame();
+  const { calls, triangles } = renderer.info.render;
+  return { calls, triangles };
+};
+/** Frame time with the GPU drained after every frame, so it includes the drawing itself. */
+window.bench = async (name, frames = 60) => {
+  views[name]();
+  const gl = renderer.getContext();
+  const pixel = new Uint8Array(4);
+  const js = [];
+  const all = [];
+  for (let i = 0; i < frames; i++) {
+    const a = performance.now();
+    time += 0.016;
+    frame();
+    const b = performance.now();
+    gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel); // really waits, unlike finish() in Chrome
+    js.push(b - a);
+    all.push(performance.now() - a);
+    if (i % 10 === 9) await new Promise((r) => setTimeout(r));
+  }
+  const mid = (l) => +l.sort((x, y) => x - y)[l.length >> 1].toFixed(2);
+  return { js: mid(js), withGpu: mid(all) };
+};
+Object.assign(window, { world, post, camera, layout, renderer, scene, THREE });
+if (q.has('live')) { const loop = (t) => { time = t / 1000; frame(); requestAnimationFrame(loop); }; views[q.get('view') || 'corridor'](); loop(0); }
+else window.show(q.get('view') || 'corridor');
+</script>

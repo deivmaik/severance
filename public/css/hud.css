@@ -1,0 +1,144 @@
+/* Solid surfaces only: a blur over the 3D canvas would cost GPU time every frame. */
+.hud { position: fixed; inset: 0; pointer-events: none; z-index: 10; }
+
+.hud-room {
+  position: absolute;
+  left: 20px;
+  top: 20px;
+  max-width: 40vw;
+  padding: 7px 14px 6px;
+  background: var(--green);
+  color: var(--paper);
+  font: 600 1.25rem/1.2 var(--label);
+  border-radius: 3px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hud-map {
+  position: absolute;
+  left: 20px;
+  bottom: 20px;
+  width: 152px;
+  height: 152px;
+  border-radius: 50%;
+  border: 2px solid var(--paper);
+  background: var(--paper-3);
+}
+.is-offline .hud-map { opacity: 0.5; }
+
+.hud-hint {
+  position: absolute;
+  left: 50%;
+  bottom: 44px; /* above the phone's tab */
+  transform: translateX(-50%);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 20px;
+  width: max-content;
+  max-width: clamp(240px, 100vw - 690px, 560px); /* stays clear of the map and the directory */
+  padding: 8px 14px;
+  background: var(--ink);
+  color: var(--paper);
+  border-radius: 4px;
+  white-space: nowrap;
+}
+/* A phone that is up stands left of the directory. The hint then has the space between the map and the phone. */
+.phone-up .hud-hint { left: calc(50% - 226px); max-width: clamp(200px, 100vw - 828px, 560px); }
+@media (max-width: 904px) {
+  .hud-hint { left: calc(50% - 74px); max-width: max(160px, 100vw - 540px); }
+}
+.hint-pair { display: flex; align-items: center; gap: 8px; min-width: 0; max-width: 100%; }
+.hint-pair kbd { flex: none; }
+.hint-pair span { overflow: hidden; text-overflow: ellipsis; }
+
+.hud-offline {
+  position: absolute;
+  left: 50%;
+  top: 20px;
+  transform: translateX(-50%);
+  max-width: calc(100vw - 680px);
+  padding: 8px 14px;
+  background: var(--red);
+  color: #fff;
+  border-radius: 4px;
+}
+
+/* ---- directory */
+.dir {
+  position: absolute;
+  right: 20px;
+  top: 20px;
+  width: 300px;
+  max-height: calc(100vh - 40px);
+  display: flex;
+  flex-direction: column;
+  background: var(--paper);
+  border: 1px solid var(--line); /* the walls behind it are nearly the same white */
+  border-radius: 4px;
+  overflow: hidden;
+  pointer-events: auto;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.dir:not(.is-open) { width: auto; }
+.hud .dir-head { display: flex; align-items: center; gap: 10px; flex: none; height: 40px; padding: 0 12px 0 16px; }
+.hud .dir-head:focus-visible { outline-offset: -3px; }
+.dir-name { font: 600 1.0625rem/1 var(--label); }
+.dir-summary { margin-left: auto; color: var(--ink-2); font-size: 0.8125rem; }
+.dir:not(.is-open) .needs .dir-summary { padding: 1px 7px; background: var(--amber); color: var(--ink); font-weight: 600; border-radius: 3px; }
+.dir-head kbd { color: var(--ink-2); }
+.dir-body { display: flex; flex-direction: column; min-height: 0; border-top: 1px solid var(--line); }
+.dir-list { overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--line) transparent; padding-bottom: 8px; }
+.hud .dir-empty { padding: 16px; color: var(--ink-2); }
+.hud .dir-account { flex: none; padding: 8px 16px; border-top: 1px solid var(--line); color: var(--ink-2); font-size: 0.75rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.dir-section h2 { display: flex; justify-content: space-between; padding: 14px 16px 4px; font: 600 0.9375rem/1.2 var(--label); color: var(--green); }
+.dir-section h2 span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dir-count { flex: none; margin-left: 12px; color: var(--ink-2); font-weight: 500; }
+.dir-section.needs { background: var(--amber-soft); padding-bottom: 6px; }
+.dir-section.needs h2 { margin-bottom: 4px; padding: 7px 16px; background: var(--amber); color: var(--ink); }
+.dir-section.needs .dir-count { color: var(--ink); font-weight: 600; }
+
+.row { position: relative; }
+.hud .row-go {
+  display: grid;
+  grid-template-columns: 12px minmax(0, 1fr);
+  column-gap: 10px;
+  align-items: center;
+  width: 100%;
+  padding: 5px 16px 6px;
+}
+.row-title, .row-line { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row-title { font-weight: 500; line-height: 1.35; }
+.row-line { grid-column: 2; font-size: 0.75rem; line-height: 1.35; color: var(--ink-2); }
+.row.quiet .row-title { color: var(--ink-2); font-weight: 400; }
+.row.needs :is(.row-title, .row-line) { color: var(--ink); }
+.row.needs .row-title { font-weight: 600; white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.row.needs .mark { align-self: start; margin-top: 3px; }
+.row.indent .row-go { padding-left: 38px; }
+.row.indent::before { content: ""; position: absolute; left: 21px; top: 0; bottom: 0; border-left: 1px solid var(--line); }
+.row:hover .row-go { background: var(--paper-2); }
+.row.needs:hover .row-go { background: #f8e2ab; }
+.hud .row-go:focus-visible { outline-offset: -2px; }
+
+/* The second action. Always there for people who wait, otherwise only while you point at the row. */
+.hud .row-open {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  padding: 3px 9px;
+  background: var(--paper);
+  border: 1px solid var(--line-strong);
+  border-radius: 3px;
+  font-size: 0.75rem;
+  font-weight: 500;
+  opacity: 0;
+}
+.row:is(:hover, :focus-within) .row-open, .row.needs .row-open { opacity: 1; }
+.row:is(:hover, :focus-within, .needs) .row-go { padding-right: 86px; }
+.hud .row-open:hover { background: var(--green); border-color: var(--green); color: var(--paper); }
+.row.needs .row-open { border-color: var(--ink); font-weight: 600; }

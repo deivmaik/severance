@@ -1,0 +1,48 @@
+<!doctype html>
+<meta charset="utf-8"><title>Run</title>
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#dfe6e3}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"/vendor/three/build/three.module.js","three/addons/":"/vendor/three/examples/jsm/"}}</script>
+<canvas id="c"></canvas>
+<script type="module">
+// The same person at `n` moments of one stride, from behind, the front, the side and three quarters.
+// &turn=2.3 (radians a second, so you see it lean into a turn)
+// ?seed= &role= &speed= &n=8 &views=back,side,front,quarter &close (shoulders only) &pose=walk
+import * as THREE from 'three';
+import { setupLight } from '/js/light.js';
+const q = new URLSearchParams(location.search);
+const { createPeople } = await import(`${q.get('from') || '/js'}/people.js`); // ?from=/dev/x compares with another copy
+const num = (k, d) => (q.has(k) ? Number(q.get(k)) : d);
+const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true, preserveDrawingBuffer: true });
+renderer.setSize(innerWidth, innerHeight);
+const scene = new THREE.Scene(); setupLight({ renderer, scene });
+scene.add(new THREE.Mesh(new THREE.PlaneGeometry(60, 60).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#4d7f5f', roughness: 0.95 })));
+const people = createPeople({ scene });
+const seed = q.get('seed') || 'player';
+const p = people.add(seed, { seed, role: q.get('role') || (seed === 'player' ? 'player' : 'lead') });
+const n = num('n', 8); const speed = num('speed', 4.6); const close = q.has('close');
+const views = (q.get('views') || 'back,side,front,quarter').split(',');
+const VIEW = { back: [0, 0.35, 1], side: [1, 0.08, 0], front: [0, 0.05, -1], quarter: [0.75, 0.3, 0.75], above: [0.2, 1.6, 1] };
+const w = innerWidth / n; const h = innerHeight / views.length;
+const camera = new THREE.PerspectiveCamera(close ? 26 : 34, w / h, 0.05, 60);
+p.root.rotation.y = Math.PI; // runs away from the camera behind it, like in the game
+const { position: at0, rotation } = p.root;
+p.setPose(speed ? q.get('pose') || 'walk' : 'stand'); p.setSpeed(speed);
+// It really runs: feet stay where they are put down, so a stride can not be set by hand.
+let now = 0; const step = (dt) => { rotation.y += turn * dt; at0.x += Math.sin(rotation.y) * speed * dt; at0.z += Math.cos(rotation.y) * speed * dt; now += dt; people.update(dt, now, camera); };
+const turn = num('turn', 0);
+const follow = () => { camera.position.set(at0.x, 1.5, at0.z + 3); camera.lookAt(at0.x, 1, at0.z); camera.updateMatrixWorld(); };
+for (let k = 0; k < 150; k++) { follow(); step(1 / 60); }
+while (speed && p.body.stride < 0.9) { follow(); step(1 / 240); }
+renderer.setScissorTest(true);
+for (let i = 0; i < n; i++) {
+  for (let last = 9; speed; last = p.body.stride) { follow(); step(1 / 240); if (i ? p.body.stride >= i / n : p.body.stride < last && last < 9) break; }
+  const [c, sn] = [Math.cos(rotation.y - Math.PI), Math.sin(rotation.y - Math.PI)];
+  views.forEach((name, row) => {
+    const d = VIEW[name]; const at = close ? 1.5 : 1.0; const far = (close ? 2.3 : 4.1) / Math.hypot(...d);
+    camera.position.set(at0.x + (d[0] * c + d[2] * sn) * far, at + d[1] * far, at0.z + (d[2] * c - d[0] * sn) * far); camera.lookAt(at0.x, at, at0.z); camera.updateMatrixWorld();
+    renderer.setViewport(i * w, innerHeight - (row + 1) * h, w, h); renderer.setScissor(i * w, innerHeight - (row + 1) * h, w, h);
+    renderer.render(scene, camera);
+  });
+}
+window.T = { p, people, scene, camera, renderer, THREE }; document.title = 'ready';
+</script>

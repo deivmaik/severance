@@ -1,0 +1,95 @@
+/* The elevator's question: one old captcha over the dimmed car. The words and steps are in js/human.js. It looks like the ones
+   everybody knows and not like the rest of the building: that is the joke. */
+.human {
+  --blue: #2f6fbe;
+  --tile: min(93px, (100vh - 236px) / 4);
+  box-sizing: border-box;
+  width: 396px;
+  max-width: calc(100vw - 24px);
+  max-height: calc(100vh - 16px);
+  margin: auto;
+  padding: 7px;
+  border: 1px solid #c1c1c1;
+  border-radius: 2px;
+  background: #fff;
+  color: #222;
+  font: 400 14px/1.35 Arial, Helvetica, sans-serif;
+  box-shadow: 0 2px 10px rgb(0 0 0 / 0.4);
+  overflow: hidden auto;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.human::backdrop { background: rgb(10 14 12 / 0.62); }
+.human * { box-sizing: border-box; }
+.human [hidden] { display: none; }
+.human :is(h2, p) { margin: 0; }
+.human button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+.human :focus-visible { outline: 3px solid #f2a33a; outline-offset: 1px; }
+.human:focus-visible, .human h2:focus-visible { outline: none; } /* they hold the focus between two controls */
+
+/* ---- the blue block with the question */
+.human header { position: relative; padding: 18px 48px 18px 22px; background: var(--blue); color: #fff; }
+.human h2 { font: 700 27px/1.15 Arial, Helvetica, sans-serif; }
+.human-lead { font-size: 16px; }
+.human-text { margin-top: 2px !important; }
+.human :is(.human-lead, .human-text):empty { display: none; }
+.human .human-leave { position: absolute; right: 8px; top: 8px; width: 30px; height: 30px; border-radius: 2px; }
+.human .human-leave::before, .human .human-leave::after { content: ""; position: absolute; left: 8px; top: 14px; width: 14px; height: 2px; background: currentcolor; transform: rotate(45deg); }
+.human .human-leave::after { transform: rotate(-45deg); }
+.human .human-leave:hover { background: rgb(128 128 128 / 0.28); }
+.human-stage { margin-top: 7px; }
+
+/* ---- the gray box: before and after */
+.human[data-step="first"] { width: 372px; padding: 14px 22px 16px; }
+.human[data-step="first"] header { padding: 6px 40px 0 0; background: none; color: #222; }
+.human[data-step="first"] .human-leave { right: -12px; top: -6px; color: #666; }
+.human[data-step="first"] .human-stage { margin-top: 14px; }
+.human[data-step="first"] footer { display: none; }
+.human[data-step="first"] .human-line { padding: 12px 0 0; color: #555; font-weight: 400; }
+.human-box { display: flex; align-items: center; height: 78px; padding: 0 12px 0 14px; border: 1px solid #d3d3d3; border-radius: 3px; background: #f9f9f9; box-shadow: 0 0 4px 1px rgb(0 0 0 / 0.08); cursor: pointer; }
+.human-tick { position: relative; flex: none; width: 28px; height: 28px; }
+.human-tick input { appearance: none; -webkit-appearance: none; display: block; width: 28px; height: 28px; margin: 0; border: 2px solid #c1c1c1; border-radius: 2px; background: #fff; cursor: pointer; }
+.human-box:hover input:not(:checked) { border-color: #a0a0a0; }
+.human-say { flex: 1; margin-left: 14px; font-size: 15px; }
+.human[data-busy] .human-tick input { border: 4px solid var(--blue); border-left-color: transparent; border-radius: 50%; background: none; }
+.human[data-passed] .human-box, .human[data-busy] .human-box, .human[data-passed] input, .human[data-busy] input { cursor: default; }
+.human[data-passed] .human-tick input { border-color: transparent; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Cpath fill='none' stroke='%23109d58' stroke-width='4.200' d='m3 15 7.500 7.500L26 5'/%3E%3C/svg%3E") center / 30px no-repeat; }
+.human-sign { display: grid; justify-items: center; flex: none; font-size: 10px; line-height: 1.3; color: #555; }
+.human-sign::before { content: ""; width: 32px; height: 32px; margin-bottom: 3px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='2' width='26' height='28' rx='3' fill='%232f6fbe'/%3E%3Cpath d='M16 3v26' stroke='%23fff' stroke-width='1.400' opacity='.55'/%3E%3Cpath fill='%23fff' d='m16 7 7 8h-4.200v9h-5.600v-9H9z'/%3E%3C/svg%3E") center / contain no-repeat; }
+.human-sign[data-to="down"]::before { rotate: 180deg; }
+.human-sign small { font-size: 9px; color: #666; }
+
+/* ---- letters and words to type */
+.human-letters { display: block; width: 100%; aspect-ratio: 320 / 96; border: 1px solid #b9b9b9; }
+.human .human-input { width: 100%; height: 42px; margin-top: 8px; padding: 0 12px; border: 1px solid #9a9a9a; border-radius: 0; background: #fff; color: #111; font: 400 19px/1 Arial, Helvetica, sans-serif; box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.18); user-select: text; -webkit-user-select: text; }
+.human .human-input::placeholder { color: #707070; font-size: 16px; }
+.human .human-input:focus-visible { border-color: var(--blue); outline: 2px solid var(--blue); outline-offset: -1px; }
+
+/* ---- pictures to pick. In a low window they get smaller before the card would have to scroll. */
+.human-grid { display: grid; grid-template-columns: repeat(4, var(--tile)); justify-content: center; gap: 2px; }
+.human-grid[data-across="3"] { --tile: min(124px, (100vh - 236px) / 3); grid-template-columns: repeat(3, var(--tile)); gap: 4px; }
+.human .human-tile { position: relative; width: var(--tile); height: var(--tile); background: #e3e8ee; }
+.human-tile canvas { display: block; width: 100%; height: 100%; }
+.human-tile[aria-pressed="true"] canvas { scale: 0.8; }
+.human-tile[aria-pressed="true"]::after { content: ""; position: absolute; left: 0; top: 0; width: 26px; height: 26px; border: 2px solid #fff; border-radius: 50%; background: var(--blue) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath fill='none' stroke='%23fff' stroke-width='1.900' d='m2.500 6.300 2.400 2.400 4.600-5.200'/%3E%3C/svg%3E") center / 18px no-repeat; }
+.human .human-tile:focus-visible { outline-offset: -1px; z-index: 1; }
+
+/* ---- what it says, and the buttons */
+.human-line { min-height: 24px; padding: 6px 4px 0; color: #c5221f; font-weight: 700; }
+.human footer { display: flex; align-items: center; gap: 4px; margin: 5px -7px 0; padding: 7px 7px 0 9px; border-top: 1px solid #d9d9d9; }
+.human .human-tool { width: 42px; height: 42px; border-radius: 2px; background: center / 25px no-repeat; }
+.human .human-tool:hover { background-color: #ececec; }
+.human .human-again { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='%23606060' stroke-width='2.400' d='M19 7.500A8.300 8.300 0 1 0 20.300 13'/%3E%3Cpath fill='%23606060' d='M21.500 3v7h-7z'/%3E%3C/svg%3E"); }
+.human .human-listen { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='%23606060' stroke-width='2.200' d='M4.200 15v-2.500a7.800 7.800 0 0 1 15.600 0V15'/%3E%3Crect x='3' y='13.500' width='5' height='7.500' rx='1.500' fill='%23606060'/%3E%3Crect x='16' y='13.500' width='5' height='7.500' rx='1.500' fill='%23606060'/%3E%3C/svg%3E"); }
+.human .human-act { min-width: 104px; height: 42px; margin-left: auto; padding: 0 18px; border-radius: 2px; background: var(--blue); color: #fff; font-weight: 700; text-transform: uppercase; text-align: center; }
+.human .human-act:hover { background: #245a9d; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .human, .human::backdrop { opacity: 0; transition: opacity 0.18s ease-out, display 0.18s allow-discrete, overlay 0.18s allow-discrete; }
+  .human[open], .human[open]::backdrop { opacity: 1; }
+  @starting-style { .human[open], .human[open]::backdrop { opacity: 0; } }
+  .human-tile canvas { transition: scale 0.1s ease-out; }
+  .human[data-busy] .human-tick input { animation: human-wheel 0.8s linear infinite; }
+}
+@keyframes human-wheel { to { rotate: 1turn; } }
+@media (min-width: 2200px) and (min-height: 1100px) { .human { zoom: 1.3; --tile: 93px; } .human-grid[data-across="3"] { --tile: 124px; } } /* on a large monitor you sit further away */

@@ -1,0 +1,23 @@
+/* The one stylesheet index.html needs: the page itself, then the shared look, the HUD, the panel, the phone and the elevator's question. */
+@import url("tokens.css");
+@import url("hud.css");
+@import url("panel.css");
+@import url("phone.css");
+@import url("human.css");
+
+html, body { margin: 0; height: 100%; overflow: hidden; background: #dfe6e3; }
+
+#view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; outline: none; touch-action: none; }
+
+/* A short white-out while you are moved to another desk. main.js switches the class. */
+#fade { position: fixed; inset: 0; background: #eef2f0; opacity: 0; pointer-events: none; }
+#fade.on { opacity: 1; }
+@media (prefers-reduced-motion: no-preference) { #fade { transition: opacity 0.16s ease-out; } }
+
+/* One line over everything, for the rare thing you have to do outside the page. */
+#notice {
+  position: fixed; z-index: 100; top: 20px; left: 50%; transform: translateX(-50%); max-width: min(520px, 100vw - 700px);
+  padding: 12px 18px; border-radius: 6px; background: #f2b53c; color: #16211c; font: 600 15px/1.4 -apple-system, system-ui, sans-serif;
+}
+#notice[hidden] { display: none; }
+#notice a { color: inherit; }

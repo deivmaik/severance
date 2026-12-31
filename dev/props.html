@@ -1,0 +1,11 @@
+<!doctype html><meta charset="utf-8"><title>Props</title><style>body{margin:0;background:#cfd6d2}</style>
+<script type="importmap">{"imports":{"three":"/vendor/three/build/three.module.js","three/addons/":"/vendor/three/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three'; import { setupLight } from '/js/light.js'; import { PROPS, stickerGeometry } from '/js/world/props.js'; import { solidMaterial } from '/js/world/materials.js';
+const r=new THREE.WebGLRenderer({antialias:true});document.body.append(r.domElement);r.setSize(innerWidth,innerHeight);const s=new THREE.Scene();setupLight({renderer:r,scene:s});
+const c=new THREE.PerspectiveCamera(30,innerWidth/innerHeight,.01,10);c.position.set(0,.95,1.5);c.lookAt(0,.05,.02);
+const t=new THREE.Mesh(new THREE.PlaneGeometry(3,2).rotateX(-Math.PI/2),new THREE.MeshStandardMaterial({color:'#dde1dc'}));s.add(t);
+const m=solidMaterial();Object.entries(PROPS).forEach(([n,p],i)=>{const g=p.make();const q=new THREE.InstancedMesh(g,m,1);q.setMatrixAt(0,new THREE.Matrix4().makeRotationY(.5).setPosition(-.55+(i%6)*.22,0,-.22+Math.floor(i/6)*.3));q.setColorAt(0,new THREE.Color(p.tones[i%p.tones.length]));s.add(q);console.log(n,g.index.count/3)});
+[0,1].forEach(v=>{const q=new THREE.InstancedMesh(stickerGeometry(v,{w:.3557,d:.24,y:.002}),m,1);q.setMatrixAt(0,new THREE.Matrix4().setPosition(-.25+v*.5,0,.28));s.add(q)});
+r.render(s,c);
+</script>
